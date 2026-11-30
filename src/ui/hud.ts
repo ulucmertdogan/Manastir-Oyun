@@ -8,6 +8,9 @@ export const ICON: Record<Kind, string> = {
   bell: `<svg viewBox="0 0 48 48"><path d="M24 5c-2 0-3 1.2-3 2.6v1.6C14 11 11 17 11 25v7l-4 5h34l-4-5v-7c0-8-3-14-10-15.8V7.6C27 6.2 26 5 24 5z" fill="#d6a345" stroke="#6b4a12" stroke-width="2"/><circle cx="24" cy="41" r="3.5" fill="#d6a345" stroke="#6b4a12" stroke-width="2"/><path d="M14 30h20" stroke="#fbe7a8" stroke-width="2" opacity=".7"/></svg>`,
   winch: `<svg viewBox="0 0 48 48"><g fill="none" stroke="#9fe8d6" stroke-width="3.4"><rect x="6" y="8" width="11" height="15" rx="5.5"/><rect x="18" y="19" width="11" height="15" rx="5.5" transform="rotate(-40 23.5 26.5)"/><rect x="30" y="27" width="11" height="15" rx="5.5"/></g><circle cx="11.5" cy="15.5" r="2" fill="#e6b552"/></svg>`,
 };
+/** Başka bir sayfanın içinde (yayın görüntüleyicisi) çalışıyorsa indirme ve yeni pencere yok. */
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
+
 export const KIND_NAME: Record<Kind, string> = { bell: 'Çan', winch: 'Zincir Vinci' };
 export const SLOT_NAME: Record<Slot, string> = { 0: 'Sol yuva', 1: 'Sağ yuva' };
 const KNIGHT_STATE: Record<string, string> = {
@@ -138,8 +141,9 @@ export class Hud {
       <div class="opt">Ses${seg('muted', [[false, 'Açık'], [true, 'Kapalı']])}</div>
       <div class="opt">Dalgalar${seg('sameWaves', [[true, 'Hep aynı'], [false, 'Karışık']])}<div class="small">Aynı dalgalar, farklı dizilimleri karşılaştırmayı kolaylaştırır.</div></div>
       <span class="link" data-act="tutorial">Öğretimi sıfırla (1. maçtan başla)</span>
-      <span class="link" data-act="log">Oturum kaydını indir (test için)</span>
-      <span class="link" data-act="coop">Co-op denemesi: ikinci pencereyi aç</span>`;
+      <span class="link" data-act="showlog">Oturum kaydını göster (test için)</span>
+      ${EMBEDDED ? '' : '<span class="link" data-act="log">Oturum kaydını indir</span><span class="link" data-act="coop">Co-op denemesi: ikinci pencereyi aç</span>'}
+      <textarea id="logbox" readonly style="display:none;width:100%;height:120px;margin-top:6px;font-size:11px;background:#15121f;color:#ddd;border:1px solid #444;border-radius:6px"></textarea>`;
     this.settingsEl.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
       const key = (b.parentElement as HTMLElement).dataset.key!;
       const v = JSON.parse((b as HTMLElement).dataset.v!);

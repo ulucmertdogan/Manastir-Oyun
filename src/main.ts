@@ -71,6 +71,10 @@ const hud = new Hud(uiEl, {
     if (k === 'sameWaves') store.set('sameWaves', v);
     if (k === 'tutorial') { match = 1; tutorialSeen = false; lastLayout = [null, null]; store.set('match', 1); store.set('tutorialSeen', false); store.set('layout', lastLayout); restart(true); }
     if (k === 'log') downloadLog();
+    if (k === 'showlog') {
+      const box = document.getElementById('logbox') as HTMLTextAreaElement | null;
+      if (box) { box.style.display = 'block'; box.value = JSON.stringify(store.get<any[]>('log', []), null, 1); box.select(); }
+    }
     if (k === 'coop') startCoop();
   },
   onCardDown: (kind, ev) => startCardDrag(kind, ev),
