@@ -77,6 +77,7 @@ export class GameView {
   reticle: THREE.Group;
   dragLine: ChainView;
   anchorGlows: THREE.Mesh[] = [];
+  anchorMarks!: THREE.Group;
   hatchTex: THREE.Texture;
   layoutKey = '';
   lastPhase = '';
@@ -117,7 +118,7 @@ export class GameView {
     this.scene.add(rim);
 
     buildLandscape(this.root);
-    buildBridge(this.root);
+    this.anchorMarks = buildBridge(this.root);
     this.mon = buildMonastery(this.root);
     this.buildMist();
     for (const s of [0, 1] as Slot[]) {
@@ -869,7 +870,8 @@ export class GameView {
       this.dragLine.setPath([a, b], { taut: true, scale: 0.8 }, this.time);
     } else this.dragLine.hide();
     // ankraj taşları: vinç kolu nişandayken parlar
-    const winchAim = this.aims.find(a => a.mode === 'winch');
+    const winchAim = g.anchors ? this.aims.find(a => a.mode === 'winch') : undefined;
+    this.anchorMarks.visible = g.anchors;
     this.anchorGlows.forEach((m, i) => {
       const mm = m.material as THREE.MeshBasicMaterial;
       const hot = winchAim?.anchorId === i;

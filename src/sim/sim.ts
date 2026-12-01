@@ -15,16 +15,16 @@ function emptyStats(): Stats {
 }
 
 function makeArm(slot: Slot, kind: Kind): Arm {
-  return { slot, kind, state: 'sleep', t: 0, energy: C.arm.energyMax, cd: 0, windup: null, towerTimer: 1.0, swing: 0 };
+  return { slot, kind, state: 'sleep', t: 0, idle: 0, energy: C.arm.energyMax, cd: 0, windup: null, towerTimer: 1.0, swing: 0 };
 }
 
-export interface CreateOpts { seed?: number; coop?: boolean; requireMixed?: boolean; layout?: [Kind | null, Kind | null] }
+export interface CreateOpts { seed?: number; coop?: boolean; requireMixed?: boolean; anchors?: boolean; training?: boolean; layout?: [Kind | null, Kind | null] }
 
 export function createGame(opts: CreateOpts = {}): Game {
   const seed = opts.seed ?? 1;
   const layout: [Kind | null, Kind | null] = opts.layout ? [...opts.layout] as [Kind | null, Kind | null] : [null, null];
   return {
-    seed, rngState: seed, coop: !!opts.coop, requireMixed: !!opts.requireMixed,
+    seed, rngState: seed, coop: !!opts.coop, requireMixed: !!opts.requireMixed, anchors: opts.anchors ?? true, training: !!opts.training, freeze: false,
     phase: 'setup', phaseT: 0, time: 0, waveIdx: 0, waveT: 0, spawnCursor: 0,
     layout,
     arms: [makeArm(0, layout[0] ?? 'bell'), makeArm(1, layout[1] ?? 'winch')],
@@ -32,6 +32,11 @@ export function createGame(opts: CreateOpts = {}): Game {
     gateHp: C.gateHp, giantHp: C.giantHp, riseProgress: 0, riseHolders: 0, transformT: 0, knocks: 0,
     finalSpawnCursor: 0, stats: emptyStats(), result: null,
   };
+}
+
+/** Eğitim dersleri için elle düşman çıkarır. */
+export function spawnEnemy(g: Game, kind: EnemyKind, s: number, lat: number): Enemy {
+  return spawn(g, kind, s, lat, []);
 }
 
 export function enemyPos(e: Enemy) { return pointAt(e.s, e.lat); }
@@ -117,12 +122,13 @@ function applyCommand(g: Game, c: Command, ev: GameEvent[]) {
       const arm = g.arms[c.slot];
       if (!isPreFinal(g.phase)) return;
       if (arm.state !== 'sleep') return;
-      if (arm.energy < C.arm.minWake) return reject(ev, 'Kol dinleniyor');
+      if (arm.energy < C.arm.energyMax) return reject(ev, 'Kol dinleniyor');
       if (!g.coop) {
         for (const o of g.arms) if (o !== arm && o.state !== 'sleep') sleepArm(g, o, ev);
       }
       arm.state = 'waking';
       arm.t = C.arm.wakeTime;
+      arm.idle = 0;
       g.stats.armUses++;
       if (g.stats.firstArmUseT === null) g.stats.firstArmUseT = g.time;
       ev.push({ type: 'wakeStart', slot: c.slot });
@@ -136,16 +142,18 @@ function applyCommand(g: Game, c: Command, ev: GameEvent[]) {
     }
     case 'strike': {
       const arm = g.arms[c.slot];
-      if (arm.kind !== 'bell' || arm.state !== 'awake') return reject(ev, 'Çan kolu uyanık değil');
+      if (arm.kind !== 'bell' || arm.state === 'sleep') return reject(ev, 'Çan kolu uyanık değil');
       if (arm.cd > 0 || arm.windup) return;
-      arm.windup = { x: c.x, z: c.z, t: C.bellArm.windup };
+      // uyanırken gelen vuruş kaybolmaz: hazırlık uyanma bitince başlar
+      const wakeLeft = arm.state === 'waking' ? Math.max(0, arm.t) : 0;
+      arm.windup = { x: c.x, z: c.z, t: C.bellArm.windup + wakeLeft };
       arm.cd = C.bellArm.cd;
       ev.push({ type: 'bellWindup', slot: c.slot, x: c.x, z: c.z });
       return;
     }
     case 'chainPull': {
       const arm = g.arms[c.slot];
-      if (arm.kind !== 'winch' || arm.state !== 'awake') return reject(ev, 'Zincir kolu uyanık değil');
+      if (arm.kind !== 'winch' || arm.state === 'sleep') return reject(ev, 'Zincir kolu uyanık değil');
       if (arm.cd > 0) return;
       const e = g.enemies.find(x => x.id === c.enemyId && x.alive);
       if (!e) return;
@@ -153,11 +161,13 @@ function applyCommand(g: Game, c: Command, ev: GameEvent[]) {
       g.stats.chainPulls++;
       if (e.kind === 'knight') return knightChain(g, e, c.slot, ev);
       chainPull(g, e, c.slot, c.x, c.z, ev);
+      finishMove(g, arm, ev);
       return;
     }
     case 'chainAnchor': {
       const arm = g.arms[c.slot];
-      if (arm.kind !== 'winch' || arm.state !== 'awake') return reject(ev, 'Zincir kolu uyanık değil');
+      if (!g.anchors) return reject(ev, 'Altın taşlar henüz kapalı');
+      if (arm.kind !== 'winch' || arm.state === 'sleep') return reject(ev, 'Zincir kolu uyanık değil');
       if (arm.cd > 0) return;
       const a = ANCHORS.find(x => x.id === c.anchorId);
       if (!a) return;
@@ -165,8 +175,8 @@ function applyCommand(g: Game, c: Command, ev: GameEvent[]) {
       g.chains = g.chains.filter(ch => ch.slot !== c.slot);
       g.chains.push({ slot: c.slot, from: PULLEY[c.slot], to: a.pos, anchorId: a.id, ttl: C.winchArm.anchorTtl });
       ev.push({ type: 'chainAnchored', slot: c.slot, anchorId: a.id });
-      // Tek oyunculu ön-finalde zincir sabitlenince vinç kolu uykuya döner, çan kolu hemen uyandırılabilir.
-      if (isPreFinal(g.phase) && !g.coop) sleepArm(g, arm, ev);
+      // Zincir sabitlenince vinç kolu kuleye döner; çan kolu hemen uyandırılabilir.
+      finishMove(g, arm, ev);
       return;
     }
     case 'riseHold': {
@@ -175,6 +185,13 @@ function applyCommand(g: Game, c: Command, ev: GameEvent[]) {
       return;
     }
   }
+}
+
+/** Tek hamle: ön-finalde kol hamlesini yapınca kuleye döner ve kısa bir süre dinlenir. */
+function finishMove(g: Game, arm: Arm, ev: GameEvent[]) {
+  if (!isPreFinal(g.phase)) return;
+  arm.energy = 0;
+  if (arm.state !== 'sleep') sleepArm(g, arm, ev);
 }
 
 function sleepArm(g: Game, arm: Arm, ev: GameEvent[]) {
@@ -315,12 +332,13 @@ function updateArms(g: Game, dt: number, ev: GameEvent[]) {
       arm.t -= dt;
       if (arm.t <= 0) { arm.state = 'awake'; ev.push({ type: 'awake', slot: arm.slot }); }
     } else if (arm.state === 'awake') {
-      if (isPreFinal(g.phase)) {
-        arm.energy -= C.arm.drain * dt;
-        if (arm.energy <= 0) { arm.energy = 0; sleepArm(g, arm, ev); }
+      // hamle yapılmadan uzun süre beklenirse kol ceza almadan kuleye döner
+      if (isPreFinal(g.phase) && !arm.windup && !g.training) {
+        arm.idle += dt;
+        if (arm.idle >= C.arm.idleTimeout) sleepArm(g, arm, ev);
       }
     } else {
-      arm.energy = Math.min(C.arm.energyMax, arm.energy + C.arm.regen * dt);
+      arm.energy = Math.min(C.arm.energyMax, arm.energy + dt / (g.training ? C.arm.rest * 0.35 : C.arm.rest));
     }
     if (arm.windup) {
       arm.windup.t -= dt;
@@ -328,12 +346,14 @@ function updateArms(g: Game, dt: number, ev: GameEvent[]) {
         const w = arm.windup;
         arm.windup = null;
         bellImpact(g, arm, w.x, w.z, ev);
+        finishMove(g, arm, ev);
       }
     }
   }
 }
 
 function updateTowers(g: Game, dt: number, ev: GameEvent[]) {
+  if (g.freeze) return;
   for (const slot of [0, 1] as Slot[]) {
     const arm = g.arms[slot];
     if (!towerActive(g, slot)) continue;
@@ -386,6 +406,7 @@ function updateEnemies(g: Game, dt: number, ev: GameEvent[]) {
       if (f >= 1) e.tween = null;
       continue;
     }
+    if (g.freeze) continue; // eğitim: oyuncu hamlesini beklerken zaman donar
     if (e.stagger > 0) e.stagger -= dt;
     if (e.stun > 0) e.stun -= dt;
     if (e.kind === 'knight') continue;
@@ -395,7 +416,7 @@ function updateEnemies(g: Game, dt: number, ev: GameEvent[]) {
     if (e.s >= L - 0.5) {
       const dmg = e.kind === 'guard' ? 2 : 1;
       e.alive = false;
-      g.gateHp -= dmg;
+      if (!g.training) g.gateHp -= dmg;
       g.stats.leaks++;
       ev.push({ type: 'leak', id: e.id, dmg });
     }
@@ -495,6 +516,7 @@ function updatePhase(g: Game, dt: number, ev: GameEvent[]) {
   switch (g.phase) {
     case 'wave': {
       g.waveT += dt;
+      if (g.training) break; // eğitimde düşmanları ders yönetir
       const groups = WAVES[g.waveIdx];
       while (g.spawnCursor < groups.length && groups[g.spawnCursor].t <= g.waveT) {
         const gr = groups[g.spawnCursor++];

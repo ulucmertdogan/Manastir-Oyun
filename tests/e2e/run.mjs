@@ -24,7 +24,32 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(BASE + '?fresh&nointro');
   await page.waitForTimeout(2000);
+  // ilk açılışta eğitim gelir; ayrı testte (lessons.mjs) oynanıyor, burada atlanır
+  ok('İlk açılışta eğitim başlıyor', await page.evaluate(() => window.manastir.lessons.active));
+  await page.click('.lskip');
+  await page.waitForTimeout(300);
   ok('Kurulum ekranı açılıyor', (await G(page)).phase === 'setup');
+  // 1. maç: dizilim hazır gelir, kartlar gizli, altın taşlar kapalı
+  let g = await G(page);
+  ok('1. maçta çan solda, zincir sağda hazır', g.layout[0] === 'bell' && g.layout[1] === 'winch', JSON.stringify(g.layout));
+  ok('1. maçta yapı kartları gizli', !(await page.locator('.card[data-kind=bell]').isVisible()));
+  await page.click('text=Başla');
+  await page.waitForTimeout(300);
+  ok('1. maç başladı', (await G(page)).phase === 'wave');
+  await page.click('.armbtn.r');
+  await waitFor(page, () => window.manastir.game.arms[1].state === 'awake');
+  {
+    const a0 = await page.evaluate(() => window.manastir.ANCHORS[0].pos);
+    const ap = await scr(page, a0.x, 0, a0.z);
+    await page.mouse.click(ap.x, ap.y);
+    await page.waitForTimeout(200);
+    g = await G(page);
+    ok('1. maçta altın taşlar kapalı: zincir gerilmez', g.chains === 0, `zincir=${g.chains}`);
+  }
+  // 2. maça geç: kuruluma dön
+  await page.evaluate(() => window.manastir.restart());
+  await page.waitForTimeout(400);
+  ok('2. maç kurulumu: dizilim korundu', (await G(page)).phase === 'setup');
   // Önizleme: kart yuvanın üstündeyken
   const slot0 = await page.evaluate(() => { const p = window.manastir.worldScreen(-9.5, 6, 1.5); return p; });
   const slot1 = await page.evaluate(() => window.manastir.worldScreen(9.5, 6, 1.5));
@@ -37,7 +62,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   await page.screenshot({ path: OUT + 'onizleme.png' });
   await page.mouse.up();
   await mouseDrag(page, await center(page, '.card[data-kind=winch]'), slot1);
-  let g = await G(page);
+  g = await G(page);
   ok('İki yapı sürükle-bırakla yerleşti', g.layout[0] === 'bell' && g.layout[1] === 'winch', JSON.stringify(g.layout));
   await page.click('text=Dalgayı Başlat');
   await page.waitForTimeout(300);
@@ -71,13 +96,21 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   ok('Gerili zincire çan vuruşu rezonans başlattı (1,2 m ıskayı hedef yardımı düzeltti)', g.stats.resonances >= 1, `rezonans=${g.stats.resonances}`);
   // ıska: zincirden uzak vuruş rezonans üretmez
   const before = g.stats.resonances;
-  await page.waitForTimeout(1300);
+  ok('Tek hamle: vuruştan sonra çan kolu kuleye döndü', (await G(page)).arms[0].state === 'sleep', (await G(page)).arms[0].state);
+  // tek hamle: vuruştan sonra kol kuleye döndü; dinlenince yeniden uyandır
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'sleep' && window.manastir.game.arms[0].energy >= 1);
+  await page.click('.armbtn.l');
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'awake');
   const far = await scr(page, ...(await page.evaluate(() => { const p = window.manastir.PULLEY[0], a = window.manastir.ANCHORS[0].pos; return [p.x * 0.8 + a.x * 0.2, 0, p.z * 0.8 + a.z * 0.2]; }))); // zincirden ~4 m uzak
   await page.mouse.click(far.x, far.y);
   await page.waitForTimeout(600);
   g = await G(page);
   ok('Iskalanan vuruş rezonans üretmez', g.stats.resonances === before && g.stats.bellStrikes >= 2, `rezonans=${g.stats.resonances} vuruş=${g.stats.bellStrikes}`);
   // sağ tık: kolu bırakmadan nişanı iptal; Esc kolu bırakır
+  // tek hamle: vuruştan sonra kol kuleye döndü; dinlenince yeniden uyandır
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'sleep' && window.manastir.game.arms[0].energy >= 1);
+  await page.click('.armbtn.l');
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'awake');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   await page.keyboard.press('Escape');
@@ -106,7 +139,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   await page.mouse.click(s1.x, s1.y);
   await page.waitForTimeout(200);
   g = await G(page);
-  ok('2. maçta dizilim çift çana çevrildi', g.layout[0] === 'bell' && g.layout[1] === 'bell', JSON.stringify(g.layout));
+  ok('3. maçta dizilim çift çana çevrildi', g.layout[0] === 'bell' && g.layout[1] === 'bell', JSON.stringify(g.layout));
   await page.click('text=Dalgayı Başlat');
   await page.evaluate(() => window.manastir.setBot(true));
   g = await waitPhase(page, ['won', 'lost'], 300000);
@@ -137,7 +170,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
 {
   const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'] });
   const page = await ctx.newPage();
-  await page.goto(BASE + '?fresh&auto=bell,winch');
+  await page.goto(BASE + '?fresh&match=2&auto=bell,winch');
   await page.waitForTimeout(2500);
   const OFF = 72;
   const tap = async (x, y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(120); };
@@ -157,16 +190,18 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   g = await G(page);
   ok('Mobil: tek parmakla gerili zincire vuruldu (rezonans)', g.stats.resonances >= 1, `rezonans=${g.stats.resonances} vuruş=${g.stats.bellStrikes}`);
   await page.screenshot({ path: OUT + 'mobil.png' });
-  // iptal: düğmeden sürükleyip iptal alanına bırak
-  await page.waitForTimeout(1300);
+  // iptal: düğmeden sürükleyip iptal alanına bırak (önce kol dinlenip yeniden uyanır)
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'sleep' && window.manastir.game.arms[0].energy >= 1);
+  await tap(...Object.values(await center(page, '.armbtn.l')));
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'awake');
   const before = (await G(page)).stats.bellStrikes;
   const lb = await center(page, '.armbtn.l');
   const cdp = await ctx.newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   await touch('touchStart', 420, 200);
   await touch('touchMove', 422, 230);
-  const cz = await page.locator('.cancel').boundingBox();
-  if (cz) { await touch('touchMove', cz.x + cz.width / 2, cz.y + cz.height / 2); }
+  const cz = await page.evaluate(() => document.querySelector('.armbtn.l.canceling') ? true : false); // sürüklerken düğmede "İptal" görünür
+  await touch('touchMove', lb.x, lb.y); // kol düğmesine geri sürükle
   await touch('touchEnd', 0, 0);
   await page.waitForTimeout(600);
   g = await G(page);
@@ -180,7 +215,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 600 } });
   const host = await ctx.newPage();
   const guest = await ctx.newPage();
-  await host.goto(BASE + '?fresh&coop=host&auto=bell,winch');
+  await host.goto(BASE + '?fresh&match=2&coop=host&auto=bell,winch');
   await guest.goto(BASE + '?fresh&coop=guest');
   await host.waitForTimeout(2500);
   await guest.click('.armbtn.r');

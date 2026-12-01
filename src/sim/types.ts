@@ -50,7 +50,8 @@ export interface Arm {
   kind: Kind;
   state: ArmState;
   t: number; // waking zamanlayıcısı
-  energy: number;
+  idle: number; // hamlesiz uyanık geçen süre
+  energy: number; // hazırlık 0..1 (dolunca uyandırılabilir)
   cd: number; // eylem bekleme süresi
   windup: { x: number; z: number; t: number } | null; // çan hazırlığı
   towerTimer: number; // kule modunda bir sonraki atış
@@ -99,6 +100,9 @@ export interface Game {
   rngState: number;
   coop: boolean;
   requireMixed: boolean;
+  anchors: boolean; // altın taşlar (zinciri germe, rezonans) açık mı
+  training: boolean; // eğitim: dalga kendiliğinden ilerlemez, kapı hasar almaz
+  freeze: boolean; // eğitimde oyuncu hamlesini beklerken düşmanlar ve kuleler durur
   phase: Phase;
   phaseT: number;
   time: number; // dalgalar başladığından beri toplam süre

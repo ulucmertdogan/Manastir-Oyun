@@ -23,6 +23,11 @@ Yayın için bir kez: GitHub'da **Settings → Pages → Source: GitHub Actions*
 ## Açılış
 İlk açılışta 13 saniyelik sinematik: bulutlardan köprüye, manastıra iniş, kubbenin altında devin gözlerinin aralanması, derin çan sesi, başlık ve "Dokun ve başla". Ekrana dokunmak ya da "Geç" sinematiği başlığa atlatır. Sonraki açılışlarda doğrudan başlık gelir; ayarlardaki **Açılışı izle** sinematiği yeniden oynatır. Telefon dik tutulursa tasarlanmış bir karşılama ekranı çıkar (çana dokununca çalar); oyun ortasında dik tutulursa oyun duraklar.
 
+## Eğitim ve ilk maç
+- **İlk açılışta rehberli eğitim** (~1–2 dk, 7 ders): kuleler kendi savunur → çanla kalabalığa vur → zincirle geri çek → zincirle topla + çanla vur → çanla sendelet + zincirle kalkan sök. Her derste dünya donar, el işareti hareketi gösterir; "Geç" ile atlanır. Ayarlar → **Eğitimi yeniden oyna**.
+- **Kol tek hamle:** kol düğmesine (ya da kuleye) dokun, hedefe sürükle, bırak. Kol bir hamle yapar, kuleye döner, ~3 sn dinlenir. İptal: parmağı kol düğmesine geri sürükle.
+- **1. maç:** çan solda, zincir sağda hazır gelir; altın taşlar (zinciri germe, rezonans) **2. maçtan** itibaren açılır.
+
 ## İkon
 Kaynak `scripts/icon-src.svg` (Çan-Dev: bakır kubbeli bronz çan, fırın ağzı, zincir). PNG'leri yeniden üretmek için: `NODE_PATH=$(npm root -g) node scripts/icons.mjs`.
 
@@ -40,7 +45,7 @@ Kaynak `scripts/icon-src.svg` (Çan-Dev: bakır kubbeli bronz çan, fırın ağz
 | Kuruluma dön | `R` ya da düğme | Düğme |
 
 ## Test için adres parametreleri
-`?fresh` öğretimi ve açılışı sıfırlar · `?nointro` açılışı atlar · `?auto=bell,winch` dizilimi kurup başlatır · `?bot` / `?bot=res` botu açar · `?fast` 4× hız · `?jump=final` doğrudan finale · `?coop=host` / `?coop=guest` iki pencerede co-op.
+`?fresh` eğitimi, öğretimi ve açılışı sıfırlar · `?training` eğitimi açar · `?nointro` açılışı atlar · `?auto=bell,winch` dizilimi kurup başlatır · `?bot` / `?bot=res` botu açar · `?fast` 4× hız · `?jump=final` doğrudan finale · `?match=2` 2. maçtan başlat (altın taşlar açık) · `?coop=host` / `?coop=guest` iki pencerede co-op.
 
 ## Belgeler
 - Tasarım: `docs/superpowers/specs/2026-11-30-manastir-prototip-design.md`

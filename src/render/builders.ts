@@ -117,8 +117,10 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // ---------------------------------------------------------------------------
 // Köprü
 
-export function buildBridge(parent: THREE.Object3D) {
+/** Köprüyü kurar; altın ankraj işaretlerini ayrı bir grupta döndürür (kilitliyken gizlenir). */
+export function buildBridge(parent: THREE.Object3D): THREE.Group {
   const b = new Batch();
+  const gold = new Batch();
   const step = 0.6;
   const hw = HALF_WIDTH + 0.45;
   const pos: number[] = [], col: number[] = [];
@@ -204,8 +206,8 @@ export function buildBridge(parent: THREE.Object3D) {
   // ankraj taşları (altın işaretli altıgen)
   for (const a of ANCHORS) {
     b.add(new THREE.CylinderGeometry(1.25, 1.35, 0.12, 6), M.stoneLight, V(a.pos.x, 0.03, a.pos.z));
-    b.add(new THREE.TorusGeometry(1.05, 0.07, 4, 6), M.gold, V(a.pos.x, 0.1, a.pos.z), 0, new THREE.Euler(Math.PI / 2, 0, Math.PI / 6));
-    b.add(jbox(0.45, 0.45, 0.45, 0.05), M.gold, V(a.pos.x, 0.25, a.pos.z), 0, new THREE.Euler(0, Math.PI / 4, 0));
+    gold.add(new THREE.TorusGeometry(1.05, 0.07, 4, 6), M.gold, V(a.pos.x, 0.1, a.pos.z), 0, new THREE.Euler(Math.PI / 2, 0, Math.PI / 6));
+    gold.add(jbox(0.45, 0.45, 0.45, 0.05), M.gold, V(a.pos.x, 0.25, a.pos.z), 0, new THREE.Euler(0, Math.PI / 4, 0));
   }
   // makara direkleri (zincirin köprüdeki dayanak noktası)
   for (const slot of [0, 1] as Slot[]) {
@@ -214,6 +216,10 @@ export function buildBridge(parent: THREE.Object3D) {
     b.add(new THREE.CylinderGeometry(0.35, 0.35, 0.3, 10), M.iron, V(p.x, 1.7, p.z), 0, new THREE.Euler(Math.PI / 2, 0, 0));
   }
   b.build(parent);
+  const marks = new THREE.Group();
+  gold.build(marks);
+  parent.add(marks);
+  return marks;
 }
 
 // ---------------------------------------------------------------------------
