@@ -287,7 +287,7 @@ export function buildLandscape(parent: THREE.Object3D) {
 // ---------------------------------------------------------------------------
 // Manastır (dönüşümde ayağa kalkan gövde)
 
-export interface MonasteryParts { body: THREE.Group; head: THREE.Group; furnaceLight: THREE.PointLight; legs: THREE.Group }
+export interface MonasteryParts { body: THREE.Group; head: THREE.Group; furnaceLight: THREE.PointLight; legs: THREE.Group; eyes: THREE.MeshStandardMaterial }
 
 export function buildMonastery(parent: THREE.Object3D): MonasteryParts {
   const body = new THREE.Group();
@@ -373,6 +373,29 @@ export function buildMonastery(parent: THREE.Object3D): MonasteryParts {
   gateLight.position.set(0, 2, -1.2);
   body.add(gateLight);
 
+  // uyuyan devin gözleri: kubbe kasnağının önünde iki koyu yarık; açılışta bir an aralanır
+  const eyes = new THREE.MeshStandardMaterial({ color: 0x1a0d05, emissive: 0xffa53a, emissiveIntensity: 0 });
+  const eyeGroup = new THREE.Group();
+  eyeGroup.name = 'eyeGroup';
+  eyeGroup.visible = false;
+  for (const side of [-1, 1]) {
+    // taş kaş + kapak gibi açılan parlak yarık
+    const brow = new THREE.Mesh(jbox(2.6, 0.5, 0.7, 0.05), M.stoneDark);
+    brow.position.set(side * 1.7, 16.75, -4.35);
+    brow.rotation.z = side * -0.2;
+    eyeGroup.add(brow);
+    const eye = new THREE.Mesh(jbox(2.1, 0.7, 0.4, 0), eyes);
+    eye.position.set(side * 1.7, 16.05, -4.35);
+    eye.rotation.z = side * -0.2;
+    eye.name = 'eyeSlit';
+    eyeGroup.add(eye);
+  }
+  body.add(eyeGroup);
+  const eyeLight = new THREE.PointLight(0xffc070, 0, 14, 1.5);
+  eyeLight.position.set(0, 16, -2.5);
+  eyeLight.name = 'eyeLight';
+  body.add(eyeLight);
+
   // devin başı: kubbenin içinde gizli, dönüşümde yükselir
   const head = new THREE.Group();
   const hb = new Batch();
@@ -398,7 +421,7 @@ export function buildMonastery(parent: THREE.Object3D): MonasteryParts {
   body.add(legs);
 
   parent.add(body);
-  return { body, head, furnaceLight, legs };
+  return { body, head, furnaceLight, legs, eyes };
 }
 
 // ---------------------------------------------------------------------------

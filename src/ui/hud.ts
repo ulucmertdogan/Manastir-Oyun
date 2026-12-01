@@ -140,6 +140,7 @@ export class Hud {
       <div class="opt">Kamera sarsıntısı${seg('shake', [[1, 'Tam'], [0.35, 'Az'], [0, 'Kapalı']])}</div>
       <div class="opt">Ses${seg('muted', [[false, 'Açık'], [true, 'Kapalı']])}</div>
       <div class="opt">Dalgalar${seg('sameWaves', [[true, 'Hep aynı'], [false, 'Karışık']])}<div class="small">Aynı dalgalar, farklı dizilimleri karşılaştırmayı kolaylaştırır.</div></div>
+      <span class="link" data-act="intro">Açılışı izle</span>
       <span class="link" data-act="tutorial">Öğretimi sıfırla (1. maçtan başla)</span>
       <span class="link" data-act="showlog">Oturum kaydını göster (test için)</span>
       ${EMBEDDED ? '' : '<span class="link" data-act="log">Oturum kaydını indir</span><span class="link" data-act="coop">Co-op denemesi: ikinci pencereyi aç</span>'}

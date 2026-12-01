@@ -83,6 +83,9 @@ export class GameView {
   dustTimer = 0;
   finalLock = 0;
   sun: THREE.DirectionalLight;
+  /** Açılış sinematiği kamerayı ve devin gözlerini yönetir (null = oyun kamerası). */
+  landing = 0; // başlıktan kurulum kamerasına yumuşak iniş süresi
+  camOverride: { P: THREE.Vector3; T: THREE.Vector3; snap: boolean; eyes: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement, labelsEl: HTMLDivElement) {
     this.labelsEl = labelsEl;
@@ -926,6 +929,29 @@ export class GameView {
     const finT = V(-1, 7.5, 6);
     let P = defP, T = defT;
     const ph = g.phase;
+    // devin gözleri: açılışta aralanır, oyunda kapalı (dönüşümden sonra baş kendi gözleriyle çıkar)
+    const eg = this.camOverride?.eyes ?? 0;
+    this.mon.eyes.emissiveIntensity = eg * 3.2;
+    const el = this.mon.body.getObjectByName('eyeLight') as THREE.PointLight | undefined;
+    if (el) el.intensity = eg * 55;
+    const eyeGroup = this.mon.body.getObjectByName('eyeGroup');
+    if (eyeGroup) {
+      eyeGroup.visible = eg > 0.02;
+      eyeGroup.children.forEach(c => { if (c.name === 'eyeSlit') c.scale.y = Math.max(0.05, eg); });
+    }
+    if (this.camOverride) {
+      const o = this.camOverride;
+      this.camPos.lerp(o.P, o.snap ? 1 : Math.min(1, dt * 2.5));
+      this.camTarget.lerp(o.T, o.snap ? 1 : Math.min(1, dt * 2.5));
+      this.camera.position.copy(this.camPos);
+      if (this.shake > 0.001) {
+        const s = this.shake * 0.45;
+        this.camera.position.add(V((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s));
+        this.shake = Math.max(0, this.shake - dt * 2.2);
+      }
+      this.camera.lookAt(this.camTarget);
+      return;
+    }
     if (ph === 'knock' || (ph === 'approach' && g.phaseT > 3)) { P = V(0, 24, 34); T = V(0, 4, 2); }
     else if (ph === 'rise') { P = V(0, 26 + back * 0.3, 40 + back * 0.5); T = V(0, 3, 4); }
     else if (ph === 'transform') {
@@ -934,7 +960,8 @@ export class GameView {
       if (k < 0.55) { P = V(0, 26, 40).lerp(wideP, ease(k / 0.55)); T = V(0, 3, 4).lerp(wideT, ease(k / 0.55)); }
       else { P = wideP.clone().lerp(finP, ease((k - 0.55) / 0.45)); T = wideT.clone().lerp(finT, ease((k - 0.55) / 0.45)); }
     } else if (ph === 'final' || (tr >= 1 && (ph === 'won' || ph === 'lost'))) { P = finP; T = finT; }
-    const snap = ph === 'transform' ? 1 : Math.min(1, dt * 2.5);
+    const snap = ph === 'transform' ? 1 : Math.min(1, dt * (this.landing > 0 ? 1.4 : 2.5));
+    if (this.landing > 0) this.landing -= dt;
     this.camPos.lerp(P, snap);
     this.camTarget.lerp(T, snap);
     this.camera.position.copy(this.camPos);

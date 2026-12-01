@@ -9,6 +9,7 @@ import { Controls } from './ui/controls';
 import { Hud, ICON, KIND_NAME, SLOT_NAME, resultHtml } from './ui/hud';
 import { Net, type NetRole } from './net/net';
 import { WAVES } from './sim/waves';
+import { Intro } from './ui/intro';
 
 // ---------------------------------------------------------------------------
 // Kalıcı ayarlar (tarayıcı izin vermezse sessizce varsayılana döner)
@@ -28,7 +29,7 @@ const settings: Record<string, any> = {
 let match: number = store.get('match', 1);
 let tutorialSeen: boolean = store.get('tutorialSeen', false);
 let lastLayout: [Kind | null, Kind | null] = store.get('layout', [null, null]);
-if (params.has('fresh')) { match = 1; tutorialSeen = false; lastLayout = [null, null]; }
+if (params.has('fresh')) { match = 1; tutorialSeen = false; lastLayout = [null, null]; store.set('introSeen', false); }
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const labelsEl = document.getElementById('labels') as HTMLDivElement;
@@ -70,6 +71,7 @@ const hud = new Hud(uiEl, {
     if (k === 'muted') { setMuted(v); store.set('muted', v); }
     if (k === 'sameWaves') store.set('sameWaves', v);
     if (k === 'tutorial') { match = 1; tutorialSeen = false; lastLayout = [null, null]; store.set('match', 1); store.set('tutorialSeen', false); store.set('layout', lastLayout); restart(true); }
+    if (k === 'intro') { hud.settingsEl.classList.remove('open'); intro.begin(true); }
     if (k === 'log') downloadLog();
     if (k === 'showlog') {
       const box = document.getElementById('logbox') as HTMLTextAreaElement | null;
@@ -96,6 +98,21 @@ const controls = new Controls({
     if (k === 'miss') hud.hint('Zincir kolu: bir düşmana ya da altın işaretli taşa dokun.', 'miss', 2.5);
   },
 }, canvas);
+
+// ---------------------------------------------------------------------------
+// Açılış: ilk açılışta tam sinematik, sonrakilerde başlık. Testler ve co-op atlar.
+const intro = new Intro({
+  onBell: () => sfx.innerBell(),
+  onSoftBell: () => sfx.bellTower(0),
+  unlockAudio: () => initAudio(),
+  shake: a => view.addShake(a),
+  onStart: () => {
+    store.set('introSeen', true);
+    view.landing = 2.5;
+  },
+});
+const skipIntro = ['nointro', 'auto', 'coop', 'bot', 'jump'].some(k => params.has(k));
+if (!skipIntro) intro.begin(params.has('intro') || !store.get('introSeen', false));
 
 function push(c: Command) {
   if (role === 'guest') { net.sendCmd(c); return; }
@@ -359,7 +376,12 @@ function frame(now: number) {
   last = now;
   frameEvents = [];
 
-  if (role !== 'guest') {
+  // açılış ya da oyun ortasında dik ekran: oyun duraklar
+  view.camOverride = intro.update(dt);
+  const paused = intro.blocking;
+  if (paused) acc = 0;
+
+  if (role !== 'guest' && !paused) {
     acc += dt * speed;
     let first = true;
     while (acc >= DT) {
@@ -438,4 +460,6 @@ try {
   worldScreen(x: number, y: number, z: number) { return view.worldToScreen(new (view.camera.position.constructor as any)(x, y, z), canvas.clientWidth, canvas.clientHeight); },
   C, isPreFinal, KIND_NAME, ANCHORS, PULLEY,
   get selected() { return controls.selected; },
+  intro,
+  view,
 };

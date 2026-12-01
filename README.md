@@ -20,6 +20,9 @@ Oyun GitHub Pages'te yayımlanınca adresi: **https://ulucmertdogan.github.io/Ma
 Ana ekrandan açınca tarayıcı çubuğu olmadan tam ekran açılır; bir kez açıldıktan sonra internetsiz de çalışır.
 Yayın için bir kez: GitHub'da **Settings → Pages → Source: GitHub Actions** seçilir; `main` dalına her gönderimde `.github/workflows/pages.yml` oyunu yeniden yayımlar.
 
+## Açılış
+İlk açılışta 13 saniyelik sinematik: bulutlardan köprüye, manastıra iniş, kubbenin altında devin gözlerinin aralanması, derin çan sesi, başlık ve "Dokun ve başla". Ekrana dokunmak ya da "Geç" sinematiği başlığa atlatır. Sonraki açılışlarda doğrudan başlık gelir; ayarlardaki **Açılışı izle** sinematiği yeniden oynatır. Telefon dik tutulursa tasarlanmış bir karşılama ekranı çıkar (çana dokununca çalar); oyun ortasında dik tutulursa oyun duraklar.
+
 ## İkon
 Kaynak `scripts/icon-src.svg` (Çan-Dev: bakır kubbeli bronz çan, fırın ağzı, zincir). PNG'leri yeniden üretmek için: `NODE_PATH=$(npm root -g) node scripts/icons.mjs`.
 
@@ -37,7 +40,7 @@ Kaynak `scripts/icon-src.svg` (Çan-Dev: bakır kubbeli bronz çan, fırın ağz
 | Kuruluma dön | `R` ya da düğme | Düğme |
 
 ## Test için adres parametreleri
-`?fresh` öğretimi sıfırlar · `?auto=bell,winch` dizilimi kurup başlatır · `?bot` / `?bot=res` botu açar · `?fast` 4× hız · `?jump=final` doğrudan finale · `?coop=host` / `?coop=guest` iki pencerede co-op.
+`?fresh` öğretimi ve açılışı sıfırlar · `?nointro` açılışı atlar · `?auto=bell,winch` dizilimi kurup başlatır · `?bot` / `?bot=res` botu açar · `?fast` 4× hız · `?jump=final` doğrudan finale · `?coop=host` / `?coop=guest` iki pencerede co-op.
 
 ## Belgeler
 - Tasarım: `docs/superpowers/specs/2026-11-30-manastir-prototip-design.md`
