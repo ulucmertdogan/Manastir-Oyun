@@ -22,7 +22,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(BASE + '?fresh');
+  await page.goto(BASE + '?fresh&nointro');
   await page.waitForTimeout(2000);
   ok('Kurulum ekranı açılıyor', (await G(page)).phase === 'setup');
   // Önizleme: kart yuvanın üstündeyken
