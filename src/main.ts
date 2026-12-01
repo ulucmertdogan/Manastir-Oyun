@@ -416,6 +416,12 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
+// Ana ekrana eklenince çevrimdışı da açılsın (yalnızca kendi alanında; yayın görüntüleyicisinde değil)
+try {
+  const embedded = window.self !== window.top;
+  if (!embedded && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+} catch { /* yok say */ }
+
 // Test ve gözlem için küçük bir arayüz
 (window as any).manastir = {
   get game() { return game; },

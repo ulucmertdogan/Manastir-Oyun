@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c2552"/>
+      <stop offset="0.55" stop-color="#7d4f8f"/>
+      <stop offset="1" stop-color="#f2a57f"/>
+    </linearGradient>
+    <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5a3310"/>
+      <stop offset="0.22" stop-color="#b9772f"/>
+      <stop offset="0.38" stop-color="#f5d08a"/>
+      <stop offset="0.55" stop-color="#c98a3c"/>
+      <stop offset="1" stop-color="#4e2c0d"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1f5c50"/>
+      <stop offset="0.38" stop-color="#7fd3b9"/>
+      <stop offset="1" stop-color="#1a4a40"/>
+    </linearGradient>
+    <radialGradient id="fire" cx="0.5" cy="0.85" r="0.8">
+      <stop offset="0" stop-color="#fff1b8"/>
+      <stop offset="0.35" stop-color="#ffb347"/>
+      <stop offset="1" stop-color="#e2501a"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffb35c" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffb35c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="bellClip">
+      <path d="M256 118 C204 118 174 150 170 206 L158 328 C153 364 124 384 96 394 L96 408 L416 408 L416 394 C388 384 359 364 354 328 L342 206 C338 150 308 118 256 118 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- gökyüzü ve dağlar -->
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="256" cy="300" r="230" fill="url(#halo)"/>
+  <path d="M0 420 L70 330 L110 372 L170 290 L230 380 L300 300 L360 360 L420 280 L512 390 L512 512 L0 512 Z" fill="#4b3d6e"/>
+  <path d="M170 290 L190 318 L178 316 L170 330 L160 314 Z M420 280 L442 310 L428 307 L420 322 L410 304 Z" fill="#efe9f6"/>
+  <path d="M0 470 Q256 420 512 470 L512 512 L0 512 Z" fill="#2a2244"/>
+
+  <g id="art">
+    <!-- titreşim yayları -->
+    <g fill="none" stroke="#ffe3a3" stroke-linecap="round" opacity="0.85">
+      <path d="M88 240 Q66 285 88 330" stroke-width="9"/>
+      <path d="M56 222 Q28 285 56 348" stroke-width="7" opacity="0.6"/>
+      <path d="M424 240 Q446 285 424 330" stroke-width="9"/>
+      <path d="M456 222 Q484 285 456 348" stroke-width="7" opacity="0.6"/>
+    </g>
+
+    <!-- tepe: halka ve altın haç -->
+    <rect x="249" y="40" width="14" height="62" rx="3" fill="#f2c45a"/>
+    <rect x="231" y="56" width="50" height="13" rx="3" fill="#f2c45a"/>
+    <circle cx="256" cy="62" r="17" fill="none" stroke="#f2c45a" stroke-width="5"/>
+    <ellipse cx="256" cy="112" rx="24" ry="14" fill="none" stroke="#2b2b33" stroke-width="10"/>
+
+    <!-- çan gövdesi -->
+    <path d="M256 118 C204 118 174 150 170 206 L158 328 C153 364 124 384 96 394 L96 408 L416 408 L416 394 C388 384 359 364 354 328 L342 206 C338 150 308 118 256 118 Z" fill="url(#bronze)" stroke="#3a2208" stroke-width="5"/>
+    <g clip-path="url(#bellClip)">
+      <!-- bakır kubbe omuz -->
+      <path d="M150 190 C170 132 212 112 256 112 C300 112 342 132 362 190 Z" fill="url(#copper)"/>
+      <path d="M256 112 L256 190 M210 122 Q200 160 196 190 M302 122 Q312 160 316 190" stroke="#f2c45a" stroke-width="4" fill="none"/>
+      <rect x="140" y="186" width="240" height="10" fill="#f2c45a"/>
+      <!-- gözler -->
+      <g filter="url(#glow)">
+        <path d="M204 238 L240 246 L238 262 L202 254 Z" fill="#ffd57a"/>
+        <path d="M308 238 L272 246 L274 262 L310 254 Z" fill="#ffd57a"/>
+      </g>
+      <!-- fırın ağzı -->
+      <path d="M200 376 L200 330 Q200 288 256 288 Q312 288 312 330 L312 376 Z" fill="#2a1206"/>
+      <path d="M208 376 L208 332 Q208 296 256 296 Q304 296 304 332 L304 376 Z" fill="url(#fire)" filter="url(#glow)"/>
+      <g stroke="#2a1206" stroke-width="7">
+        <line x1="228" y1="300" x2="228" y2="376"/>
+        <line x1="256" y1="294" x2="256" y2="376"/>
+        <line x1="284" y1="300" x2="284" y2="376"/>
+        <line x1="204" y1="340" x2="308" y2="340"/>
+      </g>
+      <!-- parlak kenar -->
+      <path d="M214 140 C196 170 190 260 182 330" stroke="#fff3cf" stroke-width="7" fill="none" opacity="0.45" stroke-linecap="round"/>
+    </g>
+    <!-- dudak -->
+    <ellipse cx="256" cy="404" rx="162" ry="16" fill="#f2c45a" stroke="#3a2208" stroke-width="4"/>
+    <ellipse cx="256" cy="400" rx="140" ry="7" fill="#fff0b8" opacity="0.5"/>
+
+    <!-- zincir: çanın yanından sarkan halkalar ve kanca -->
+    <g fill="none" stroke="#2c3038" stroke-width="13">
+      <ellipse cx="368" cy="250" rx="13" ry="20" transform="rotate(-25 368 250)"/>
+      <ellipse cx="384" cy="285" rx="9" ry="20" transform="rotate(-25 384 285)"/>
+      <ellipse cx="398" cy="320" rx="13" ry="20" transform="rotate(-25 398 320)"/>
+      <ellipse cx="412" cy="355" rx="9" ry="20" transform="rotate(-25 412 355)"/>
+    </g>
+    <g fill="none" stroke="#9fe8d6" stroke-width="5">
+      <ellipse cx="368" cy="250" rx="13" ry="20" transform="rotate(-25 368 250)"/>
+      <ellipse cx="384" cy="285" rx="9" ry="20" transform="rotate(-25 384 285)"/>
+      <ellipse cx="398" cy="320" rx="13" ry="20" transform="rotate(-25 398 320)"/>
+      <ellipse cx="412" cy="355" rx="9" ry="20" transform="rotate(-25 412 355)"/>
+    </g>
+    <path d="M424 378 L432 420 Q434 448 410 448 Q390 446 392 428" fill="none" stroke="#2c3038" stroke-width="14" stroke-linecap="round"/>
+    <path d="M424 378 L432 420 Q434 448 410 448 Q390 446 392 428" fill="none" stroke="#9fe8d6" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

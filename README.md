@@ -12,6 +12,17 @@ npm test           # oyun kuralları + botla tam oyun testleri (Vitest)
 npm run e2e        # gerçek fare/dokunma girdisiyle uçtan uca testler (dev sunucusu açıkken)
 ```
 
+## Telefonda ana ekrana ekleme
+Oyun GitHub Pages'te yayımlanınca adresi: **https://ulucmertdogan.github.io/Manastir-Oyun/**
+- **iPhone (Safari):** adresi aç → Paylaş → **Ana Ekrana Ekle**.
+- **Android (Chrome):** adresi aç → ⋮ menüsü → **Ana ekrana ekle / Uygulamayı yükle**.
+
+Ana ekrandan açınca tarayıcı çubuğu olmadan tam ekran açılır; bir kez açıldıktan sonra internetsiz de çalışır.
+Yayın için bir kez: GitHub'da **Settings → Pages → Source: GitHub Actions** seçilir; `main` dalına her gönderimde `.github/workflows/pages.yml` oyunu yeniden yayımlar.
+
+## İkon
+Kaynak `scripts/icon-src.svg` (Çan-Dev: bakır kubbeli bronz çan, fırın ağzı, zincir). PNG'leri yeniden üretmek için: `NODE_PATH=$(npm root -g) node scripts/icons.mjs`.
+
 ## Kontroller
 | Eylem | PC | Telefon (yatay, tek parmak) |
 |---|---|---|

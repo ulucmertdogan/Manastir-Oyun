@@ -9,6 +9,7 @@ Bu prototipte **dışarıdan alınmış hazır model, doku, ses ya da yazı tipi
 | Gökyüzü | Basit gradyan gölgelendirici (`src/render/view.ts`) |
 | Sesler (çan, zincir, rezonans, gümbürtü) | Web Audio API ile sentezlendi: `src/audio/audio.ts` |
 | Simgeler | Satır içi SVG (`src/ui/hud.ts`), emoji simgeleri işletim sisteminden |
+| Oyun ikonu | Elle çizilmiş SVG: `scripts/icon-src.svg`, PNG'ler `scripts/icons.mjs` ile üretilir |
 | Kütüphane | three.js 0.170 (MIT lisansı) |
 
 Satın alma gerektiren bir varlık seçilmedi. Böyle bir ihtiyaç doğarsa önce sorulacak.
