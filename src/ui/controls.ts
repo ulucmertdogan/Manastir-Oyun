@@ -133,14 +133,14 @@ export class Controls {
     this.updateCancelZone();
   }
 
+  // İptal: parmağı kol düğmesine geri sürükle. (Köprünün üstünde ayrı bir iptal alanı yok:
+  // telefonda köprüye denk gelip hamleleri yanlışlıkla iptal ediyordu.)
   private overCancel(gs: Gesture): boolean {
     if (!gs.touch && gs.fromButton === null) return false;
-    const c = this.h.hud.cancelEl.getBoundingClientRect();
-    const inCancel = c.width > 0 && gs.x >= c.left - 20 && gs.x <= c.right + 20 && gs.y >= c.top - 20 && gs.y <= c.bottom + 20;
-    if (inCancel) return true;
     if (this.selected !== null && gs.leftButton) {
       const b = this.h.hud.armBtns[this.selected].getBoundingClientRect();
-      if (gs.x >= b.left && gs.x <= b.right && gs.y >= b.top && gs.y <= b.bottom) return true;
+      const m = 10;
+      if (gs.x >= b.left - m && gs.x <= b.right + m && gs.y >= b.top - m && gs.y <= b.bottom + m) return true;
     }
     return false;
   }
@@ -148,8 +148,11 @@ export class Controls {
   private updateCancelZone() {
     const gs = this.gesture;
     const show = !!gs && gs.leftButton && (gs.touch || gs.fromButton !== null);
-    this.h.hud.cancelEl.classList.toggle('show', show);
-    this.h.hud.cancelEl.classList.toggle('hot', !!gs && show && this.overCancel(gs));
+    this.h.hud.armBtns.forEach((btn, i) => {
+      const mine = show && this.selected === i;
+      btn.classList.toggle('canceling', mine);
+      btn.classList.toggle('cancel-hot', mine && this.overCancel(gs!));
+    });
   }
 
   private onUp(e: PointerEvent) {
@@ -158,7 +161,7 @@ export class Controls {
     gs.x = e.clientX; gs.y = e.clientY;
     const cancelled = this.overCancel(gs); // iptal alanı gizlenmeden önce bak
     this.gesture = null;
-    this.h.hud.cancelEl.classList.remove('show', 'hot');
+    this.h.hud.armBtns.forEach(btn => btn.classList.remove('canceling', 'cancel-hot'));
     const g = this.h.game();
     if (gs.fromButton !== null && !gs.leftButton) {
       // düğmeye dokunup bırakmak: uyanık seçili kolu kuleye geri gönderir
@@ -175,7 +178,7 @@ export class Controls {
   cancel() {
     this.gesture = null;
     this.hook = null;
-    this.h.hud.cancelEl.classList.remove('show', 'hot');
+    this.h.hud.armBtns.forEach(btn => btn.classList.remove('canceling', 'cancel-hot'));
   }
 
   /** Esc: önce nişanı, sonra kolu bırakır. */

@@ -101,6 +101,8 @@ export interface Game {
   coop: boolean;
   requireMixed: boolean;
   anchors: boolean; // altın taşlar (zinciri germe, rezonans) açık mı
+  training: boolean; // eğitim: dalga kendiliğinden ilerlemez, kapı hasar almaz
+  freeze: boolean; // eğitimde oyuncu hamlesini beklerken düşmanlar ve kuleler durur
   phase: Phase;
   phaseT: number;
   time: number; // dalgalar başladığından beri toplam süre

@@ -24,6 +24,10 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(BASE + '?fresh&nointro');
   await page.waitForTimeout(2000);
+  // ilk açılışta eğitim gelir; ayrı testte (lessons.mjs) oynanıyor, burada atlanır
+  ok('İlk açılışta eğitim başlıyor', await page.evaluate(() => window.manastir.lessons.active));
+  await page.click('.lskip');
+  await page.waitForTimeout(300);
   ok('Kurulum ekranı açılıyor', (await G(page)).phase === 'setup');
   // 1. maç: dizilim hazır gelir, kartlar gizli, altın taşlar kapalı
   let g = await G(page);
@@ -196,8 +200,8 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   await touch('touchStart', 420, 200);
   await touch('touchMove', 422, 230);
-  const cz = await page.locator('.cancel').boundingBox();
-  if (cz) { await touch('touchMove', cz.x + cz.width / 2, cz.y + cz.height / 2); }
+  const cz = await page.evaluate(() => document.querySelector('.armbtn.l.canceling') ? true : false); // sürüklerken düğmede "İptal" görünür
+  await touch('touchMove', lb.x, lb.y); // kol düğmesine geri sürükle
   await touch('touchEnd', 0, 0);
   await page.waitForTimeout(600);
   g = await G(page);

@@ -20,6 +20,8 @@ canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block;
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
+/* yalnızca bilgi veren katmanlar dokunuşu yutmasın (köprüye yapılan dokunuşlar oyuna ulaşsın) */
+#ui > .hint, #ui > .preview, #ui > .chainready, #ui > .coopbadge, #ui > .cancel, #ui > .lhand { pointer-events: none; }
 
 /* dünya etiketleri */
 .wlabel { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 800; font-size: 15px; letter-spacing: 0.5px;
@@ -223,3 +225,26 @@ body.intro #ui, body.intro #labels { opacity: 0; pointer-events: none; }
 #skip.show { display: block; }
 @media (max-height: 460px) { #title { padding-bottom: 8vh; } .tt-go { margin-top: 16px; } }
 @media (prefers-reduced-motion: reduce) { .sp-emblem #art, .sp-phone, .tt-go { animation: none; } }
+
+/* rehberli eğitim */
+.lesson { position: absolute; left: 50%; top: calc(62px + var(--safe-t, 0px)); transform: translateX(-50%); width: min(520px, 64vw); z-index: 20;
+  background: var(--panel); border: 1px solid rgba(230,181,82,.5); border-radius: 16px; padding: 10px 16px 12px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.35); transition: border-color .25s, background .25s; }
+.lesson .lhead { display: flex; justify-content: space-between; align-items: center; font-size: 12px; opacity: .8; margin-bottom: 4px; }
+.lesson .lskip { font: inherit; font-size: 13px; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); border-radius: 14px; padding: 4px 12px; cursor: pointer; }
+.lesson .ltext { font-size: 17px; line-height: 1.35; }
+.lesson .ltext b { color: var(--gold); }
+.lesson .lnext { margin-top: 10px; display: none; }
+.lesson.ok { border-color: #7fd18b; background: rgba(28,52,34,.88); }
+.lesson.retry { border-color: #e88a5a; }
+.lguide, .lguide * { pointer-events: none !important; }
+.lguide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 18; overflow: visible; }
+.lguide path { fill: none; stroke: rgba(255,224,138,.85); stroke-width: 4; stroke-dasharray: 10 9; stroke-linecap: round; stroke-linejoin: round; animation: ldash 0.8s linear infinite; filter: drop-shadow(0 0 4px rgba(0,0,0,.6)); }
+@keyframes ldash { to { stroke-dashoffset: -19; } }
+.lhand { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 19; transition: opacity .15s; }
+.lhand i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,224,138,.55); border: 3px solid #fff; box-shadow: 0 0 18px rgba(255,214,110,.9), 0 3px 8px rgba(0,0,0,.5); }
+@media (max-height: 430px) { .lesson { top: calc(54px + var(--safe-t, 0px)); padding: 7px 12px 9px; } .lesson .ltext { font-size: 15px; } }
+.lguide circle { fill: none; stroke: #ffe08a; stroke-width: 3; animation: lring 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes lring { 0%,100% { opacity: .5; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.1); } }
+/* iptal: kol düğmesine geri sürükle */
+.armbtn.canceling::after { content: '↩ İptal'; position: absolute; top: -26px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 12px; background: rgba(160,40,50,.8); pointer-events: none; }
+.armbtn.cancel-hot { box-shadow: 0 0 0 4px rgba(220,70,80,.9), 0 0 26px rgba(220,70,80,.7); }

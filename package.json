@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "e2e": "NODE_PATH=$(npm root -g) node tests/e2e/run.mjs"
+    "e2e": "NODE_PATH=$(npm root -g) node tests/e2e/run.mjs",
+    "e2e:ders": "NODE_PATH=$(npm root -g) node tests/e2e/lessons.mjs"
   },
   "dependencies": {
     "three": "0.170.0"

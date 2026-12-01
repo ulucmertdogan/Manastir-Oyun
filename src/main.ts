@@ -10,6 +10,7 @@ import { Hud, ICON, KIND_NAME, SLOT_NAME, resultHtml } from './ui/hud';
 import { Net, type NetRole } from './net/net';
 import { WAVES } from './sim/waves';
 import { Intro } from './ui/intro';
+import { Lessons } from './ui/lessons';
 
 // ---------------------------------------------------------------------------
 // Kalıcı ayarlar (tarayıcı izin vermezse sessizce varsayılana döner)
@@ -28,8 +29,9 @@ const settings: Record<string, any> = {
 };
 let match: number = store.get('match', 1);
 let tutorialSeen: boolean = store.get('tutorialSeen', false);
+let trainingSeen: boolean = store.get('trainingSeen', false);
 let lastLayout: [Kind | null, Kind | null] = store.get('layout', [null, null]);
-if (params.has('fresh')) { match = 1; tutorialSeen = false; lastLayout = [null, null]; store.set('introSeen', false); }
+if (params.has('fresh')) { match = 1; tutorialSeen = false; trainingSeen = false; lastLayout = [null, null]; store.set('introSeen', false); store.set('trainingSeen', false); }
 if (params.has('match')) { match = Math.max(1, Number(params.get('match')) || 1); if (match > 1) tutorialSeen = true; } // test: ?match=2
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -74,7 +76,7 @@ const hud = new Hud(uiEl, {
     if (k === 'shake') { view.shakeScale = v; store.set('shake', v); }
     if (k === 'muted') { setMuted(v); store.set('muted', v); }
     if (k === 'sameWaves') store.set('sameWaves', v);
-    if (k === 'tutorial') { match = 1; tutorialSeen = false; lastLayout = [null, null]; store.set('match', 1); store.set('tutorialSeen', false); store.set('layout', lastLayout); restart(true); }
+    if (k === 'tutorial') { match = 1; tutorialSeen = false; lastLayout = [null, null]; store.set('match', 1); store.set('tutorialSeen', false); store.set('layout', lastLayout); hud.settingsEl.classList.remove('open'); restart(true); startTraining(); }
     if (k === 'intro') { hud.settingsEl.classList.remove('open'); intro.begin(true); }
     if (k === 'log') downloadLog();
     if (k === 'showlog') {
@@ -187,6 +189,7 @@ function slotTap(s: Slot) {
 const tut = { firstGuardShown: false, wokeBell: false, struckGuard: false, wokeWinch: false, ripped: false, waveStartShown: false, finalShown: false };
 
 function tutorial(g: Game, events: GameEvent[]) {
+  if (g.training) return; // eğitimde dersler konuşur
   const teach = match === 1 && !tutorialSeen;
   for (const e of events) {
     if (e.type === 'phase' && e.phase === 'wave' && g.waveIdx === 0 && teach) hud.hint('Kuleler kendiliğinden savunur.', 'w1', 4);
@@ -280,8 +283,8 @@ function showResult() {
 }
 
 let restartLock = 0;
-function restart(keepMatch = false) {
-  if (performance.now() < restartLock) return; // art arda basışlar tek maç sayılır
+function restart(keepMatch = false, force = false) {
+  if (!force && performance.now() < restartLock) return; // art arda basışlar tek maç sayılır
   restartLock = performance.now() + 600;
   if (!keepMatch) { match++; store.set('match', match); }
   game = newGame();
@@ -299,7 +302,31 @@ function restart(keepMatch = false) {
   if (role === 'host') net.sendReset();
 }
 
+// ---------------------------------------------------------------------------
+// Rehberli eğitim (ilk açılışta; ayarlardan yeniden)
+const lessons = new Lessons({
+  view, hud, root: uiEl, canvas,
+  onFinish: () => {
+    trainingSeen = true;
+    store.set('trainingSeen', true);
+    hud.armBtns.forEach(b => b.classList.remove('pulse'));
+    restart(true, true);
+  },
+});
+
+function startTraining() {
+  if (role !== 'solo') return;
+  controls.reset();
+  view.resetVisuals();
+  hud.hideResult();
+  hud.clearHint();
+  queue = [];
+  game = lessons.start();
+  updateGhosts();
+}
+
 function updateGhosts() {
+  if (game.training) { view.setGhosts([]); return; }
   // sonraki dalganın ilk gruplarının silüetleri köprü girişinde
   const idx = game.phase === 'intermission' ? 1 : 0;
   const kinds: string[] = [];
@@ -362,6 +389,8 @@ window.addEventListener('resize', resize);
 resize();
 selectedCard = match === 1 && !lastLayout[0] ? 'bell' : null;
 updateGhosts();
+// ilk açılışta (ya da ?training ile) eğitim başlar; testler ve co-op atlar
+if (role === 'solo' && (params.has('training') || (!trainingSeen && !['auto', 'bot', 'jump', 'match'].some(k => params.has(k))))) startTraining();
 
 // Test kısayolu: ?auto=bell,winch → dizilimi kur ve dalgayı başlat
 if (params.get('auto') && role !== 'guest') {
@@ -401,6 +430,7 @@ function frame(now: number) {
     view.onEvents(game, frameEvents);
     audioFor(game, frameEvents);
     tutorial(game, frameEvents);
+    if (lessons.active) lessons.update(dt, frameEvents);
     if (role === 'host') net.sendState(game, frameEvents);
   }
 
@@ -465,6 +495,7 @@ try {
   worldScreen(x: number, y: number, z: number) { return view.worldToScreen(new (view.camera.position.constructor as any)(x, y, z), canvas.clientWidth, canvas.clientHeight); },
   C, isPreFinal, KIND_NAME, ANCHORS, PULLEY,
   get selected() { return controls.selected; },
+  lessons,
   intro,
   view,
 };

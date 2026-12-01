@@ -141,7 +141,7 @@ export class Hud {
       <div class="opt">Ses${seg('muted', [[false, 'Açık'], [true, 'Kapalı']])}</div>
       <div class="opt">Dalgalar${seg('sameWaves', [[true, 'Hep aynı'], [false, 'Karışık']])}<div class="small">Aynı dalgalar, farklı dizilimleri karşılaştırmayı kolaylaştırır.</div></div>
       <span class="link" data-act="intro">Açılışı izle</span>
-      <span class="link" data-act="tutorial">Öğretimi sıfırla (1. maçtan başla)</span>
+      <span class="link" data-act="tutorial">Eğitimi yeniden oyna (1. maçtan başla)</span>
       <span class="link" data-act="showlog">Oturum kaydını göster (test için)</span>
       ${EMBEDDED ? '' : '<span class="link" data-act="log">Oturum kaydını indir</span><span class="link" data-act="coop">Co-op denemesi: ikinci pencereyi aç</span>'}
       <textarea id="logbox" readonly style="display:none;width:100%;height:120px;margin-top:6px;font-size:11px;background:#15121f;color:#ddd;border:1px solid #444;border-radius:6px"></textarea>`;
@@ -181,9 +181,10 @@ export class Hud {
       setup: `Maç ${ctx.match} · Kurulum`, wave: `${g.waveIdx + 1}. Dalga`, intermission: '2. dalga yaklaşıyor', approach: 'Bir şövalye geliyor…',
       knock: 'Kapıya vuruyor!', rise: 'İçeriden bir çan sesi…', transform: 'Manastır doğruluyor', final: 'Final: Şövalye', won: 'Zafer', lost: 'Yenilgi',
     };
-    this.waveTitle.textContent = titles[ph] ?? '';
+    this.waveTitle.textContent = g.training ? 'Eğitim' : titles[ph] ?? '';
     let up = '';
-    if (ph === 'setup' || ph === 'intermission' || ph === 'wave') {
+    if (g.training) { /* eğitimde dalga şeridi yok */ }
+    else if (ph === 'setup' || ph === 'intermission' || ph === 'wave') {
       const idx = ph === 'intermission' ? 1 : g.waveIdx;
       const t = ph === 'wave' ? g.waveT : 0;
       const groups = WAVES[idx].filter(gr => gr.t >= t - 0.01).slice(0, ph === 'setup' ? 3 : 2);
