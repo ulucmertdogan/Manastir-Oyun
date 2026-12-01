@@ -71,13 +71,21 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   ok('Gerili zincire çan vuruşu rezonans başlattı (1,2 m ıskayı hedef yardımı düzeltti)', g.stats.resonances >= 1, `rezonans=${g.stats.resonances}`);
   // ıska: zincirden uzak vuruş rezonans üretmez
   const before = g.stats.resonances;
-  await page.waitForTimeout(1300);
+  ok('Tek hamle: vuruştan sonra çan kolu kuleye döndü', (await G(page)).arms[0].state === 'sleep', (await G(page)).arms[0].state);
+  // tek hamle: vuruştan sonra kol kuleye döndü; dinlenince yeniden uyandır
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'sleep' && window.manastir.game.arms[0].energy >= 1);
+  await page.click('.armbtn.l');
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'awake');
   const far = await scr(page, ...(await page.evaluate(() => { const p = window.manastir.PULLEY[0], a = window.manastir.ANCHORS[0].pos; return [p.x * 0.8 + a.x * 0.2, 0, p.z * 0.8 + a.z * 0.2]; }))); // zincirden ~4 m uzak
   await page.mouse.click(far.x, far.y);
   await page.waitForTimeout(600);
   g = await G(page);
   ok('Iskalanan vuruş rezonans üretmez', g.stats.resonances === before && g.stats.bellStrikes >= 2, `rezonans=${g.stats.resonances} vuruş=${g.stats.bellStrikes}`);
   // sağ tık: kolu bırakmadan nişanı iptal; Esc kolu bırakır
+  // tek hamle: vuruştan sonra kol kuleye döndü; dinlenince yeniden uyandır
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'sleep' && window.manastir.game.arms[0].energy >= 1);
+  await page.click('.armbtn.l');
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'awake');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   await page.keyboard.press('Escape');
@@ -157,8 +165,10 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   g = await G(page);
   ok('Mobil: tek parmakla gerili zincire vuruldu (rezonans)', g.stats.resonances >= 1, `rezonans=${g.stats.resonances} vuruş=${g.stats.bellStrikes}`);
   await page.screenshot({ path: OUT + 'mobil.png' });
-  // iptal: düğmeden sürükleyip iptal alanına bırak
-  await page.waitForTimeout(1300);
+  // iptal: düğmeden sürükleyip iptal alanına bırak (önce kol dinlenip yeniden uyanır)
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'sleep' && window.manastir.game.arms[0].energy >= 1);
+  await tap(...Object.values(await center(page, '.armbtn.l')));
+  await waitFor(page, () => window.manastir.game.arms[0].state === 'awake');
   const before = (await G(page)).stats.bellStrikes;
   const lb = await center(page, '.armbtn.l');
   const cdp = await ctx.newCDPSession(page);

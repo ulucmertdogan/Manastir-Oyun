@@ -219,16 +219,15 @@ export class Hud {
       b.classList.toggle('winch', kind === 'winch');
       b.classList.toggle('awake', arm.state !== 'sleep');
       b.classList.toggle('selected', ctx.selected === s);
-      b.classList.toggle('tired', arm.state === 'sleep' && arm.energy < C.arm.minWake && ph !== 'final');
+      b.classList.toggle('tired', arm.state === 'sleep' && arm.energy < C.arm.energyMax && ph !== 'final');
       b.classList.toggle('partner', ctx.partnerSlot === s);
       const e = ph === 'final' ? 1 : arm.energy / C.arm.energyMax;
       b.style.setProperty('--e', String(e));
       b.style.setProperty('--c', kind === 'bell' ? 'var(--gold)' : 'var(--copper)');
       let st = '';
       if (ph === 'final') st = arm.cd > 0 ? 'Hazırlanıyor' : ctx.selected === s ? 'Seçili' : 'Hazır';
-      else if (arm.state === 'sleep') st = arm.energy < C.arm.minWake ? 'Dinleniyor' : 'Kule';
-      else if (arm.state === 'waking') st = 'Uyanıyor…';
-      else st = `Kol · ${Math.ceil(arm.energy)} sn`;
+      else if (arm.state === 'sleep') st = arm.energy < C.arm.energyMax ? 'Dinleniyor' : 'Hazır';
+      else st = kind === 'bell' ? 'Nişan al' : 'Düşman seç';
       const stEl = b.querySelector('.st') as HTMLElement;
       if (stEl.textContent !== st) stEl.textContent = st;
     }

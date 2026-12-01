@@ -18,7 +18,8 @@ export const C = {
   winchTower: { period: 4.0, reachFromGate: 24, pullBack: 5, blockedPull: 1, dmg: 1 },
 
   // Kol modu
-  arm: { wakeTime: 0.5, energyMax: 8, drain: 1, regen: 0.8, minWake: 2 },
+  // Tek hamle: kol uyanır, bir hamle yapar, kuleye döner. energy = hazırlık (0..1); dolunca yeniden uyandırılabilir.
+  arm: { wakeTime: 0.25, energyMax: 1, rest: 3.0, idleTimeout: 6 },
   bellArm: { windup: 0.35, radius: 3.0, dmg: 6, stagger: 1.5, cd: 1.2 },
   winchArm: { maxPull: 7, gatherRadius: 1.5, gatherStagger: 1.0, dmg: 1, cd: 1.5, blockedPull: 1, anchorTtl: 6 },
   resonance: { radius: 1.5, speed: 12, stun: 2.0, dmg: 3 },

@@ -81,7 +81,7 @@ export class Controls {
     if (g.phase === 'final') this.selected = slot;
     else if (isPreFinal(g.phase)) {
       if (arm.state === 'sleep') {
-        if (arm.energy < 2) { this.h.onFeedback('tired'); return; }
+        if (arm.energy < 1) { this.h.onFeedback('tired'); return; }
         this.h.push({ t: 'wake', slot });
         this.pendingWake = 0.5;
         this.hook = null;
@@ -191,7 +191,7 @@ export class Controls {
     if (g.phase === 'final') { this.selected = slot; return; }
     if (!isPreFinal(g.phase)) return;
     const a = g.arms[slot];
-    if (a.state === 'sleep') { if (a.energy < 2) { this.h.onFeedback('tired'); return; } this.h.push({ t: 'wake', slot }); this.pendingWake = 0.5; }
+    if (a.state === 'sleep') { if (a.energy < 1) { this.h.onFeedback('tired'); return; } this.h.push({ t: 'wake', slot }); this.pendingWake = 0.5; }
     else if (this.selected === slot) { this.h.push({ t: 'release', slot }); this.selected = null; return; }
     this.selected = slot;
     this.hook = null;

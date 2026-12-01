@@ -70,7 +70,7 @@ export function botCommands(g: Game, mem: BotMem, opts: { useResonance?: boolean
       return [{ t: 'strike', slot: awake.slot, x: p.x, z: p.z }];
     }
     if (!awake || awake.kind !== 'bell') {
-      const s = bells.find(b => g.arms[b].energy > 2);
+      const s = bells.find(b => g.arms[b].energy >= 1);
       if (s !== undefined) return [{ t: 'wake', slot: s }];
     }
     return cmds;
@@ -80,7 +80,7 @@ export function botCommands(g: Game, mem: BotMem, opts: { useResonance?: boolean
   if (cl && cl.n >= 3) {
     if (awake && awake.kind === 'bell' && awake.cd <= 0) return [{ t: 'strike', slot: awake.slot, x: cl.x, z: cl.z }];
     if (!awake || awake.kind !== 'bell') {
-      const s = bells.find(b => g.arms[b].energy > 3);
+      const s = bells.find(b => g.arms[b].energy >= 1);
       if (s !== undefined) return [{ t: 'wake', slot: s }];
     }
   }

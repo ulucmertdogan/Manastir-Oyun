@@ -45,12 +45,52 @@ describe('kule ve kol ikilemi', () => {
     expect(g.arms[1].state).toBe('awake');
   });
 
-  it('enerji bitince kol kendiliğinden uyur ve kule döner', () => {
+  it('hamle yapılmazsa kol bir süre sonra cezasız kuleye döner', () => {
     const g = started();
     clearAndPlace(g, [{ kind: 'guard', s: 5, lat: 0 }]);
     wakeNow(g, 0);
-    run(g, 8.5);
+    run(g, 6.5);
     expect(g.arms[0].state).toBe('sleep');
+    expect(g.arms[0].energy).toBe(1); // hamle yapılmadı: hemen yeniden uyandırılabilir
+  });
+});
+
+describe('tek hamle', () => {
+  it('çan vuruşundan sonra kol kuleye döner, kısa dinlenip yeniden hazır olur', () => {
+    const g = started(['bell', 'winch']);
+    const [e] = clearAndPlace(g, [{ kind: 'guard', s: L - 20, lat: 0 }]);
+    e.hp = 999;
+    wakeNow(g, 0);
+    const p = enemyPos(e);
+    const ev = [...step(g, [{ t: 'strike', slot: 0, x: p.x, z: p.z }]), ...run(g, 0.5)];
+    expect(ev.some(x => x.type === 'bellImpact')).toBe(true);
+    expect(g.arms[0].state).toBe('sleep');
+    expect(towerActive(g, 0)).toBe(true);
+    const rej = step(g, [{ t: 'wake', slot: 0 }]);
+    expect(rej.some(x => x.type === 'rejected')).toBe(true);
+    run(g, 3.1);
+    step(g, [{ t: 'wake', slot: 0 }]);
+    expect(g.arms[0].state).toBe('waking');
+  });
+
+  it('uyanma bitmeden verilen vuruş kaybolmaz', () => {
+    const g = started(['bell', 'winch']);
+    const [e] = clearAndPlace(g, [{ kind: 'guard', s: L - 20, lat: 0 }]);
+    e.hp = 999;
+    const p = enemyPos(e);
+    const ev = [...step(g, [{ t: 'wake', slot: 0 }, { t: 'strike', slot: 0, x: p.x, z: p.z }]), ...run(g, 1)];
+    expect(ev.filter(x => x.type === 'bellImpact').length).toBe(1);
+    expect(g.arms[0].state).toBe('sleep');
+  });
+
+  it('zincir sürüklemeden sonra vinç kolu kuleye döner', () => {
+    const g = started(['bell', 'winch']);
+    const [r] = clearAndPlace(g, [{ kind: 'runner', s: L - 20, lat: 0 }]);
+    wakeNow(g, 1);
+    const back = enemyPos({ ...r, s: r.s - 5 });
+    step(g, [{ t: 'chainPull', slot: 1, enemyId: r.id, x: back.x, z: back.z }]);
+    expect(g.arms[1].state).toBe('sleep');
+    expect(g.arms[1].energy).toBeLessThan(0.05);
   });
 });
 

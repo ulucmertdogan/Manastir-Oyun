@@ -50,7 +50,8 @@ export interface Arm {
   kind: Kind;
   state: ArmState;
   t: number; // waking zamanlayıcısı
-  energy: number;
+  idle: number; // hamlesiz uyanık geçen süre
+  energy: number; // hazırlık 0..1 (dolunca uyandırılabilir)
   cd: number; // eylem bekleme süresi
   windup: { x: number; z: number; t: number } | null; // çan hazırlığı
   towerTimer: number; // kule modunda bir sonraki atış
