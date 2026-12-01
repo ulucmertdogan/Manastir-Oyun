@@ -30,6 +30,7 @@ let match: number = store.get('match', 1);
 let tutorialSeen: boolean = store.get('tutorialSeen', false);
 let lastLayout: [Kind | null, Kind | null] = store.get('layout', [null, null]);
 if (params.has('fresh')) { match = 1; tutorialSeen = false; lastLayout = [null, null]; store.set('introSeen', false); }
+if (params.has('match')) { match = Math.max(1, Number(params.get('match')) || 1); if (match > 1) tutorialSeen = true; } // test: ?match=2
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const labelsEl = document.getElementById('labels') as HTMLDivElement;
@@ -56,7 +57,10 @@ const mySlots: Slot[] = role === 'host' ? [0] : role === 'guest' ? [1] : [0, 1];
 
 function newGame(): Game {
   const seed = settings.sameWaves ? 1 : (Math.random() * 1e9) | 0;
-  const g = createGame({ seed, coop: role !== 'solo', requireMixed: match === 1, layout: match > 1 ? lastLayout : [null, null] });
+  // 1. maç: çan solda, zincir sağda hazır gelir; altın taşlar (germe, rezonans) 2. maçtan itibaren açılır
+  const first = match === 1;
+  const layout: [Kind | null, Kind | null] = first ? ['bell', 'winch'] : lastLayout;
+  const g = createGame({ seed, coop: role !== 'solo', requireMixed: first, anchors: !first, layout });
   return g;
 }
 
@@ -91,11 +95,11 @@ const controls = new Controls({
   hud,
   canControl: s => mySlots.includes(s),
   onFeedback: k => {
-    if (k === 'tired') hud.hint('Bu kol dinleniyor. Kule olarak savunmaya devam ediyor.', 'tired', 2.5);
-    if (k === 'noArm') hud.hint('Önce bir kol seç: alt köşedeki düğmeye ya da kuleye dokun.', 'noArm', 2.5);
-    if (k === 'hooked') { sfx.chainRattle(0, 4, 0.12); hud.hint('Kancalandı. Şimdi sürükleneceği yere dokun.', 'hooked', 3); }
+    if (k === 'tired') hud.hint('Kol dinleniyor, birazdan hazır.', 'tired', 2);
+    if (k === 'noArm') hud.hint('Önce alt köşedeki bir düğmeye dokun.', 'noArm', 2.5);
+    if (k === 'hooked') { sfx.chainRattle(0, 4, 0.12); hud.hint('Yakalandı. Şimdi götüreceğin yere dokun.', 'hooked', 3); }
     if (k === 'cancel') { sfx.ui(); hud.hint('İptal edildi.', 'cancel', 1.2); }
-    if (k === 'miss') hud.hint('Zincir kolu: bir düşmana ya da altın işaretli taşa dokun.', 'miss', 2.5);
+    if (k === 'miss') hud.hint(game.anchors ? 'Zincir: bir düşmana ya da altın taşa dokun.' : 'Zincir: bir düşmana dokun ve sürükle.', 'miss', 2.5);
   },
 }, canvas);
 
@@ -185,7 +189,8 @@ const tut = { firstGuardShown: false, wokeBell: false, struckGuard: false, wokeW
 function tutorial(g: Game, events: GameEvent[]) {
   const teach = match === 1 && !tutorialSeen;
   for (const e of events) {
-    if (e.type === 'phase' && e.phase === 'wave' && g.waveIdx === 0 && teach) hud.hint('Kuleler kendiliğinden savunur. Düşmanlar köprüden geliyor.', 'w1', 5);
+    if (e.type === 'phase' && e.phase === 'wave' && g.waveIdx === 0 && teach) hud.hint('Kuleler kendiliğinden savunur.', 'w1', 4);
+    if (e.type === 'phase' && e.phase === 'wave' && g.waveIdx === 0 && match === 2 && g.anchors && g.layout.includes('winch')) hud.hint('<b>Yeni:</b> köprüdeki altın taşlar açıldı. Zinciri bir taşa dokunarak ger.', 'anch', 6);
     if (e.type === 'phase' && e.phase === 'rise') hud.hint('<b>DOĞRUL</b> düğmesini basılı tut.', 'rise', 30);
     if (e.type === 'phase' && e.phase === 'transform') hud.clearHint('rise');
     if (e.type === 'phase' && e.phase === 'final' && !tut.finalShown) {
@@ -196,14 +201,14 @@ function tutorial(g: Game, events: GameEvent[]) {
     if (!teach) continue;
     if (e.type === 'awake') {
       const kind = g.arms[e.slot].kind;
-      if (kind === 'bell' && !tut.wokeBell) { tut.wokeBell = true; hud.hint('Nişan al ve bırak: çan oraya iner. <b>Taralı alan artık savunmasız.</b> İptal: kol düğmesine geri sürükle.', 'bell1', 7); }
-      if (kind === 'winch' && !tut.wokeWinch) { tut.wokeWinch = true; hud.hint('Bir düşmanı tut ve sürükle. <b>Altın işaretli taşa</b> dokunursan zincir gerilir.', 'winch1', 7); }
+      if (kind === 'bell' && !tut.wokeBell) { tut.wokeBell = true; hud.hint('Hedefe sürükle, bırak: <b>çan oraya iner.</b>', 'bell1', 5); }
+      if (kind === 'winch' && !tut.wokeWinch) { tut.wokeWinch = true; hud.hint('Bir düşmanı tut, <b>götüreceğin yere sürükle.</b>', 'winch1', 5); }
     }
     if (e.type === 'bellImpact' && !tut.struckGuard) {
       const hitGuard = e.hits.some(id => g.enemies.find(x => x.id === id && x.kind === 'guard' && x.shield));
-      if (hitGuard && g.layout.includes('winch')) { tut.struckGuard = true; hud.hint('Muhafız sendeledi! <b>Şimdi zincir kolunu uyandır ve onu sürükle</b> — dengesizken kalkanı sökülür.', 'guard2', 6); }
+      if (hitGuard && g.layout.includes('winch')) { tut.struckGuard = true; hud.hint('Muhafız sendeledi! <b>Hemen zincirle sürükle:</b> kalkanı sökülür.', 'guard2', 5); }
     }
-    if (e.type === 'chainBlocked' && !tut.ripped) hud.hint('Dengedeki muhafızın kalkanı zinciri sektirir. <b>Önce çanla sendelet.</b>', 'blocked', 4);
+    if (e.type === 'chainBlocked' && !tut.ripped) hud.hint('Kalkan zinciri sektirdi. <b>Önce çanla vur.</b>', 'blocked', 4);
     if (e.type === 'shieldRipped') tut.ripped = true;
   }
   if (teach && g.phase === 'wave' && !tut.firstGuardShown && g.stats.armUses === 0) {
@@ -211,7 +216,7 @@ function tutorial(g: Game, events: GameEvent[]) {
     if (guard) {
       tut.firstGuardShown = true;
       const bellSlot = ([0, 1] as Slot[]).find(s => g.arms[s].kind === 'bell');
-      hud.hint(`Kalkanlı muhafız geliyor. <b>Kolu uyandır:</b> ${bellSlot !== undefined ? SLOT_NAME[bellSlot].toLowerCase() + 'daki çan düğmesine' : 'alt köşedeki düğmeye'} ya da kuleye dokun.`, 'guard1', 8);
+      hud.hint(`Kalkanlı muhafız geliyor. <b>${bellSlot !== undefined ? 'Çan düğmesine' : 'Alt köşedeki düğmeye'} dokun</b> ve üstüne sürükle.`, 'guard1', 8);
       if (bellSlot !== undefined) hud.armBtns[bellSlot].classList.add('pulse');
     }
   }

@@ -210,6 +210,7 @@ export class Controls {
   }
 
   pickAnchor(p: { x: number; z: number }): number | null {
+    if (!this.h.game().anchors) return null;
     let best: number | null = null, bd = PICK_ANCHOR;
     for (const a of ANCHORS) {
       const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z);

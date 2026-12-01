@@ -55,6 +55,21 @@ describe('kule ve kol ikilemi', () => {
   });
 });
 
+describe('altın taşlar kilidi', () => {
+  it('altın taşlar kapalıyken zincir gerilmez, açıkken gerilir', () => {
+    const locked = createGame({ layout: ['bell', 'winch'], anchors: false });
+    step(locked, [{ t: 'start' }]);
+    wakeNow(locked, 1);
+    const ev = step(locked, [{ t: 'chainAnchor', slot: 1, anchorId: 0 }]);
+    expect(ev.some(e => e.type === 'rejected')).toBe(true);
+    expect(locked.chains.length).toBe(0);
+    const open = started(['bell', 'winch']);
+    wakeNow(open, 1);
+    step(open, [{ t: 'chainAnchor', slot: 1, anchorId: 0 }]);
+    expect(open.chains.length).toBe(1);
+  });
+});
+
 describe('tek hamle', () => {
   it('çan vuruşundan sonra kol kuleye döner, kısa dinlenip yeniden hazır olur', () => {
     const g = started(['bell', 'winch']);

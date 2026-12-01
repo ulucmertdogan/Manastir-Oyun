@@ -25,6 +25,27 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   await page.goto(BASE + '?fresh&nointro');
   await page.waitForTimeout(2000);
   ok('Kurulum ekranı açılıyor', (await G(page)).phase === 'setup');
+  // 1. maç: dizilim hazır gelir, kartlar gizli, altın taşlar kapalı
+  let g = await G(page);
+  ok('1. maçta çan solda, zincir sağda hazır', g.layout[0] === 'bell' && g.layout[1] === 'winch', JSON.stringify(g.layout));
+  ok('1. maçta yapı kartları gizli', !(await page.locator('.card[data-kind=bell]').isVisible()));
+  await page.click('text=Başla');
+  await page.waitForTimeout(300);
+  ok('1. maç başladı', (await G(page)).phase === 'wave');
+  await page.click('.armbtn.r');
+  await waitFor(page, () => window.manastir.game.arms[1].state === 'awake');
+  {
+    const a0 = await page.evaluate(() => window.manastir.ANCHORS[0].pos);
+    const ap = await scr(page, a0.x, 0, a0.z);
+    await page.mouse.click(ap.x, ap.y);
+    await page.waitForTimeout(200);
+    g = await G(page);
+    ok('1. maçta altın taşlar kapalı: zincir gerilmez', g.chains === 0, `zincir=${g.chains}`);
+  }
+  // 2. maça geç: kuruluma dön
+  await page.evaluate(() => window.manastir.restart());
+  await page.waitForTimeout(400);
+  ok('2. maç kurulumu: dizilim korundu', (await G(page)).phase === 'setup');
   // Önizleme: kart yuvanın üstündeyken
   const slot0 = await page.evaluate(() => { const p = window.manastir.worldScreen(-9.5, 6, 1.5); return p; });
   const slot1 = await page.evaluate(() => window.manastir.worldScreen(9.5, 6, 1.5));
@@ -37,7 +58,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   await page.screenshot({ path: OUT + 'onizleme.png' });
   await page.mouse.up();
   await mouseDrag(page, await center(page, '.card[data-kind=winch]'), slot1);
-  let g = await G(page);
+  g = await G(page);
   ok('İki yapı sürükle-bırakla yerleşti', g.layout[0] === 'bell' && g.layout[1] === 'winch', JSON.stringify(g.layout));
   await page.click('text=Dalgayı Başlat');
   await page.waitForTimeout(300);
@@ -114,7 +135,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   await page.mouse.click(s1.x, s1.y);
   await page.waitForTimeout(200);
   g = await G(page);
-  ok('2. maçta dizilim çift çana çevrildi', g.layout[0] === 'bell' && g.layout[1] === 'bell', JSON.stringify(g.layout));
+  ok('3. maçta dizilim çift çana çevrildi', g.layout[0] === 'bell' && g.layout[1] === 'bell', JSON.stringify(g.layout));
   await page.click('text=Dalgayı Başlat');
   await page.evaluate(() => window.manastir.setBot(true));
   g = await waitPhase(page, ['won', 'lost'], 300000);
@@ -145,7 +166,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
 {
   const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'] });
   const page = await ctx.newPage();
-  await page.goto(BASE + '?fresh&auto=bell,winch');
+  await page.goto(BASE + '?fresh&match=2&auto=bell,winch');
   await page.waitForTimeout(2500);
   const OFF = 72;
   const tap = async (x, y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(120); };
@@ -190,7 +211,7 @@ async function mouseDrag(page, from, to) { await page.mouse.move(from.x, from.y)
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 600 } });
   const host = await ctx.newPage();
   const guest = await ctx.newPage();
-  await host.goto(BASE + '?fresh&coop=host&auto=bell,winch');
+  await host.goto(BASE + '?fresh&match=2&coop=host&auto=bell,winch');
   await guest.goto(BASE + '?fresh&coop=guest');
   await host.waitForTimeout(2500);
   await guest.click('.armbtn.r');

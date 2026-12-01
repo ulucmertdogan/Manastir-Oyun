@@ -74,7 +74,7 @@ export class Hud {
 
     for (const s of [0, 1] as Slot[]) {
       const b = el('div', 'armbtn ' + (s === 0 ? 'l' : 'r'));
-      b.innerHTML = `<div class="ring"></div><span class="side">${SLOT_NAME[s]}</span><span class="key">${s + 1}</span><div class="ic"></div><span class="st"></span>`;
+      b.innerHTML = `<div class="ring"></div><span class="key">${s + 1}</span><div class="ic"></div><span class="st"></span>`;
       b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); cb.onArmDown(s, ev); });
       b.addEventListener('contextmenu', e => e.preventDefault());
       root.append(b);
@@ -186,7 +186,7 @@ export class Hud {
     if (ph === 'setup' || ph === 'intermission' || ph === 'wave') {
       const idx = ph === 'intermission' ? 1 : g.waveIdx;
       const t = ph === 'wave' ? g.waveT : 0;
-      const groups = WAVES[idx].filter(gr => gr.t >= t - 0.01).slice(0, ph === 'setup' ? 5 : 4);
+      const groups = WAVES[idx].filter(gr => gr.t >= t - 0.01).slice(0, ph === 'setup' ? 3 : 2);
       up = groups.map(gr => `<div class="u ${gr.kind}"><span class="icon-${gr.kind}"></span><b>${gr.count}× ${gr.kind === 'guard' ? 'Muhafız' : 'Koşucu'}</b>${ph === 'wave' ? ` ${Math.max(0, Math.ceil(gr.t - t))} sn` : ''}</div>`).join('');
       if (ph === 'setup') up = `<div class="u">1. dalga:</div>` + up;
     }
@@ -238,7 +238,7 @@ export class Hud {
     this.previewEl.style.display = setup ? 'block' : 'none';
     for (const s of [0, 1] as Slot[]) {
       const d = this.slotDrops[s];
-      d.style.display = setup ? 'grid' : 'none';
+      d.style.display = setup && !g.requireMixed ? 'grid' : 'none'; // 1. maçta dizilim hazır gelir
       if (!setup) continue;
       const p = ctx.slotScreen(s);
       d.style.left = p.x + 'px';
@@ -250,7 +250,9 @@ export class Hud {
       if (sp.textContent !== lab) sp.textContent = lab;
     }
     if (setup) {
-      for (const c of this.cards) c.classList.toggle('sel', ctx.selectedCard === c.dataset.kind);
+      for (const c of this.cards) { c.classList.toggle('sel', ctx.selectedCard === c.dataset.kind); c.style.display = g.requireMixed ? 'none' : ''; }
+      const label = g.requireMixed ? 'Başla' : 'Dalgayı Başlat';
+      if (this.startBtn.textContent !== label) this.startBtn.textContent = label;
       const ready = !!g.layout[0] && !!g.layout[1] && !(g.requireMixed && g.layout[0] === g.layout[1]);
       this.startBtn.disabled = !ready;
       let pv = '';
@@ -258,7 +260,7 @@ export class Hud {
         pv = ctx.selectedCard === 'bell'
           ? `<b>Çan · ${SLOT_NAME[ctx.dragHot]}</b>: sarı daire kulenin savunduğu alan. <span class="o">Kolu uyandırınca bu alan <b>AÇIK</b> kalır.</span>`
           : `<b>Zincir Vinci · ${SLOT_NAME[ctx.dragHot]}</b>: yeşil şerit kulenin erişimi; öndeki düşmanı geri çeker. <span class="o">Kolu uyandırınca bu şerit <b>AÇIK</b> kalır.</span>`;
-      } else if (g.requireMixed) pv = 'İlk maç: <b>Çan</b> ve <b>Zincir Vinci</b>ni yuvalara sürükle. Hangisi sola, hangisi sağa — sen seç.';
+      } else if (g.requireMixed) pv = '<b>Çan</b> solda, <b>Zincir</b> sağda hazır. Başlamak için dokun.';
       else pv = 'Dizilimi değiştirebilirsin: aynı yapıdan iki tane de olur. Bir yuvaya dokunarak yapıyı değiştir.';
       if (this.previewEl.innerHTML !== pv) this.previewEl.innerHTML = pv;
     }
@@ -316,7 +318,7 @@ function decisionTip(g: Game): string {
     if (st.firstArmUseT === null || st.armUses < 3) return 'Kolları neredeyse hiç kullanmadın. Kule ateşi kesilse de <b>uyanık bir kol kalabalığı tek vuruşta durdurur</b>. Alt köşedeki düğmeye dokun.';
     if (g.layout.includes('winch') && st.shieldRips === 0) return 'Kalkanlı muhafızlar kapıya ulaştı. <b>Önce çanla sendelet</b> (sarı yıldızlar), <b>sonra zincirle sürükle</b>: kalkanı sökülür.';
     if (bells === 2) return 'İki çan da aynı anda uyuyorsa kapı açık kalır. <b>Birini kule olarak bırak</b>, diğeriyle kalabalığa vur.';
-    return 'Kolu uyandırınca taralı alan savunmasız kalır. <b>Kısa uyandır, vur ve bırak</b>: kule hemen geri döner.';
+    return 'Kol tek hamle yapıp kuleye döner. <b>Kalabalık bir araya gelince vur</b>: tek vuruşta hepsi durur.';
   }
   if (st.plantBlocks >= 2) return `Şövalye kalkanını dayadığında zincir ${st.plantBlocks} kez sekti. <b>Ağır vuruştan sonraki AÇIK anı bekle</b> ya da <b>çift çan</b> ile dayamayı üç vuruşta kır.`;
   if (bells === 2) return 'Kalkan dayaması parlarken <b>iki çanı sırayla vur</b>: üç vuruşta kırılır ve şövalye sendeler.';

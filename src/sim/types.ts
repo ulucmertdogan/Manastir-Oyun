@@ -100,6 +100,7 @@ export interface Game {
   rngState: number;
   coop: boolean;
   requireMixed: boolean;
+  anchors: boolean; // altın taşlar (zinciri germe, rezonans) açık mı
   phase: Phase;
   phaseT: number;
   time: number; // dalgalar başladığından beri toplam süre

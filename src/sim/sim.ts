@@ -18,13 +18,13 @@ function makeArm(slot: Slot, kind: Kind): Arm {
   return { slot, kind, state: 'sleep', t: 0, idle: 0, energy: C.arm.energyMax, cd: 0, windup: null, towerTimer: 1.0, swing: 0 };
 }
 
-export interface CreateOpts { seed?: number; coop?: boolean; requireMixed?: boolean; layout?: [Kind | null, Kind | null] }
+export interface CreateOpts { seed?: number; coop?: boolean; requireMixed?: boolean; anchors?: boolean; layout?: [Kind | null, Kind | null] }
 
 export function createGame(opts: CreateOpts = {}): Game {
   const seed = opts.seed ?? 1;
   const layout: [Kind | null, Kind | null] = opts.layout ? [...opts.layout] as [Kind | null, Kind | null] : [null, null];
   return {
-    seed, rngState: seed, coop: !!opts.coop, requireMixed: !!opts.requireMixed,
+    seed, rngState: seed, coop: !!opts.coop, requireMixed: !!opts.requireMixed, anchors: opts.anchors ?? true,
     phase: 'setup', phaseT: 0, time: 0, waveIdx: 0, waveT: 0, spawnCursor: 0,
     layout,
     arms: [makeArm(0, layout[0] ?? 'bell'), makeArm(1, layout[1] ?? 'winch')],
@@ -161,6 +161,7 @@ function applyCommand(g: Game, c: Command, ev: GameEvent[]) {
     }
     case 'chainAnchor': {
       const arm = g.arms[c.slot];
+      if (!g.anchors) return reject(ev, 'Altın taşlar henüz kapalı');
       if (arm.kind !== 'winch' || arm.state === 'sleep') return reject(ev, 'Zincir kolu uyanık değil');
       if (arm.cd > 0) return;
       const a = ANCHORS.find(x => x.id === c.anchorId);

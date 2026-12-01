@@ -38,7 +38,7 @@ export function botCommands(g: Game, mem: BotMem, opts: { useResonance?: boolean
   const guard: Enemy | undefined = guards[0];
 
   // Rezonans denemesi: hat üzerinde kalabalık varsa önce zinciri sabitle.
-  if (opts.useResonance && winches.length && bells.length) {
+  if (opts.useResonance && g.anchors && winches.length && bells.length) {
     const chain = g.chains[0];
     if (chain && awake && awake.kind === 'bell' && awake.cd <= 0) {
       const m = { x: (chain.from.x + chain.to.x) / 2, z: (chain.from.z + chain.to.z) / 2 };

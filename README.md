@@ -40,7 +40,7 @@ Kaynak `scripts/icon-src.svg` (Çan-Dev: bakır kubbeli bronz çan, fırın ağz
 | Kuruluma dön | `R` ya da düğme | Düğme |
 
 ## Test için adres parametreleri
-`?fresh` öğretimi ve açılışı sıfırlar · `?nointro` açılışı atlar · `?auto=bell,winch` dizilimi kurup başlatır · `?bot` / `?bot=res` botu açar · `?fast` 4× hız · `?jump=final` doğrudan finale · `?coop=host` / `?coop=guest` iki pencerede co-op.
+`?fresh` öğretimi ve açılışı sıfırlar · `?nointro` açılışı atlar · `?auto=bell,winch` dizilimi kurup başlatır · `?bot` / `?bot=res` botu açar · `?fast` 4× hız · `?jump=final` doğrudan finale · `?match=2` 2. maçtan başlat (altın taşlar açık) · `?coop=host` / `?coop=guest` iki pencerede co-op.
 
 ## Belgeler
 - Tasarım: `docs/superpowers/specs/2026-11-30-manastir-prototip-design.md`
